@@ -1,5 +1,6 @@
 package com.knowledgemesh.document.entity;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -37,4 +38,7 @@ public class Document {
     private DocumentStatus status;
 
     private LocalDateTime uploadedAt;
+
+    @Column(name = "content_hash", length = 64, unique = true)
+    private String contentHash;
 }

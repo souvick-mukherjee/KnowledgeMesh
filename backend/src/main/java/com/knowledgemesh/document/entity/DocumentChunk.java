@@ -39,6 +39,9 @@ public class DocumentChunk {
 
     private Integer chunkIndex;
 
+    @Column(name = "page_number")
+    private Integer pageNumber;
+
     @JdbcTypeCode(SqlTypes.VECTOR)
     @Array(length = 768)
     @Column(columnDefinition = "vector(768)")

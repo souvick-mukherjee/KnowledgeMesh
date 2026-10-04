@@ -1,5 +1,6 @@
 package com.knowledgemesh.ingestion.service;
 
+import com.knowledgemesh.common.util.HashUtil;
 import com.knowledgemesh.document.dto.UploadDocumentResponse;
 import com.knowledgemesh.document.entity.Document;
 import com.knowledgemesh.document.entity.DocumentChunk;
@@ -7,15 +8,19 @@ import com.knowledgemesh.document.entity.DocumentStatus;
 import com.knowledgemesh.document.repository.DocumentChunkRepository;
 import com.knowledgemesh.document.repository.DocumentRepository;
 import com.knowledgemesh.embedding.service.EmbeddingService;
+import com.knowledgemesh.ingestion.model.DocumentChunkData;
+import com.knowledgemesh.ingestion.model.ExtractedPage;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 @Slf4j
 @Service
@@ -44,64 +49,39 @@ public class DocumentProcessor {
             );
         }
 
-        // 1. Extract text from PDF
-        log.info("Processing document: {}", file.getOriginalFilename());
-        String text = pdfExtractor.extractText(file);
-
-        // 2. Chunk the text
-        List<String> chunks = chunkingService.chunk(text);
-        log.info(
-                "Generated {} chunks for document '{}'",
-                chunks.size(),
-                file.getOriginalFilename()
-        );
-
-        // 3. save document
-//        Document document = documentRepository.save(
-//                Document.builder()
-//                        .fileName(file.getOriginalFilename())
-//                        .uploadedAt(LocalDateTime.now())
-//                        .build()
-//        );
-        Document document = createDocument(file);
-
-        // 4. save chunks
-//        for (int i = 0; i < chunks.size(); i++) {
-//            DocumentChunk chunk = DocumentChunk.builder()
-//                    .document(document)
-//                    .content(chunks.get(i))
-//                    .chunkIndex(i)
-//                    .build();
-//            chunkRepository.save(chunk);
-//        }
-//        List<DocumentChunk> chunkEntities = new ArrayList<>();
-//        for (int i = 0; i < chunks.size(); i++) {
-//            chunkEntities.add(
-//                    DocumentChunk.builder()
-//                            .document(document)
-//                            .chunkIndex(i)
-//                            .content(chunks.get(i))
-//                            .build()
-//            );
-//        }
-//        chunkRepository.saveAll(chunkEntities);
         try {
+            byte[] fileBytes = file.getBytes();
+            String contentHash = HashUtil.sha256(fileBytes);
+            Optional<Document> existingDocument =
+                    documentRepository.findByContentHash(contentHash);
+
+            if (existingDocument.isPresent()) {
+                Document document = existingDocument.get();
+                int chunkCount =
+                        chunkRepository.findByDocumentId(document.getId()).size();
+                return new UploadDocumentResponse(
+                        document.getId(),
+                        chunkCount
+                );
+            }
+
+            List<ExtractedPage> pages = pdfExtractor.extractPages(file);
+            List<DocumentChunkData> chunks = chunkingService.chunk(pages);
+            Document document = createDocument(file, contentHash);
             saveChunks(document, chunks);
             document.setStatus(DocumentStatus.READY);
-        } catch (Exception ex) {
-            document.setStatus(DocumentStatus.FAILED);
-            throw ex;
-        } finally {
-            documentRepository.save(document);
-        }
 
-        return new UploadDocumentResponse(
-                document.getId(),
-                chunks.size()
-        );
+            return new UploadDocumentResponse(
+                    document.getId(),
+                    chunks.size()
+            );
+
+        } catch (IOException e) {
+            throw new RuntimeException("Failed to process uploaded file", e);
+        }
     }
 
-    private Document createDocument(MultipartFile file) {
+    private Document createDocument(MultipartFile file, String contentHash) {
         return documentRepository.save(
                 Document.builder()
                         .fileName(file.getOriginalFilename())
@@ -109,26 +89,29 @@ public class DocumentProcessor {
                         .contentType(file.getContentType())
                         .status(DocumentStatus.PROCESSING)
                         .uploadedAt(LocalDateTime.now())
+                        .contentHash(contentHash)
                         .build()
         );
     }
 
-    private void saveChunks(Document document, List<String> chunks) {
+    private List<DocumentChunk> saveChunks(Document document, List<DocumentChunkData> chunks) {
         List<DocumentChunk> chunkEntities = new ArrayList<>();
         for (int i = 0; i < chunks.size(); i++) {
-            String content = chunks.get(i);
+
+            DocumentChunkData chunk = chunks.get(i);
             log.debug("Generating embedding for chunk {}", i);
             float[] embedding =
-                    embeddingService.generateEmbedding(content);
+                    embeddingService.generateEmbedding(chunk.content());
             chunkEntities.add(
                     DocumentChunk.builder()
                             .document(document)
                             .chunkIndex(i)
-                            .content(content)
+                            .pageNumber(chunk.pageNumber())
+                            .content(chunk.content())
                             .embedding(embedding)
                             .build()
             );
         }
-        chunkRepository.saveAll(chunkEntities);
+        return chunkRepository.saveAll(chunkEntities);
     }
 }

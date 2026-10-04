@@ -42,8 +42,10 @@ public class VectorSearchRepositoryImpl implements VectorSearchRepository {
                 SELECT
                     c.id,
                     c.document.id,
+                    c.document.fileName,
                     c.content,
                     c.chunkIndex,
+                    c.pageNumber,
                     1 - cosine_distance(c.embedding, :embedding)
                 FROM DocumentChunk c
                 WHERE c.embedding IS NOT NULL
@@ -61,8 +63,10 @@ public class VectorSearchRepositoryImpl implements VectorSearchRepository {
                     (Long) row[0],
                     (Long) row[1],
                     (String) row[2],
-                    (Integer) row[3],
-                    ((Number) row[4]).doubleValue()
+                    (String) row[3],
+                    (Integer) row[4],
+                    (Integer) row[5],
+                    ((Number) row[6]).doubleValue()
             ))
             .toList();
     }

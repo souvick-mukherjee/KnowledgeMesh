@@ -36,7 +36,9 @@ public class RagService {
         List<RagSource> sources = results.stream()
                 .map(result -> new RagSource(
                         result.documentId(),
+                        result.documentName(),
                         result.chunkIndex(),
+                        result.pageNumber(),
                         result.similarity()
                 ))
                 .toList();

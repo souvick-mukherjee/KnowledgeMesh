@@ -1,5 +1,6 @@
 package com.knowledgemesh.ingestion.service;
 
+import com.knowledgemesh.ingestion.model.ExtractedPage;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.text.PDFTextStripper;
@@ -8,11 +9,13 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.List;
 
 @Service
 public class PdfExtractor {
 
-    public String extractText(MultipartFile file) {
+    public List<ExtractedPage> extractPages(MultipartFile file) {
         try (
                 InputStream inputStream = file.getInputStream();
                 PDDocument document = Loader.loadPDF(
@@ -20,7 +23,25 @@ public class PdfExtractor {
                 )
         ) {
             PDFTextStripper stripper = new PDFTextStripper();
-            return stripper.getText(document);
+            List<ExtractedPage> pages = new ArrayList<>();
+
+            for (int pageNumber = 1;
+                 pageNumber <= document.getNumberOfPages();
+                 pageNumber++) {
+
+                stripper.setStartPage(pageNumber);
+                stripper.setEndPage(pageNumber);
+
+                String text = stripper.getText(document).trim();
+
+                if (!text.isBlank()) {
+                    pages.add(
+                            new ExtractedPage(pageNumber, text)
+                    );
+                }
+            }
+
+            return pages;
 
         } catch (IOException e) {
             throw new RuntimeException(

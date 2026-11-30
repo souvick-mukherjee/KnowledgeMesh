@@ -1,6 +1,5 @@
-package com.knowledgemesh.document.repository;
+package com.knowledgemesh.retrieval.repository;
 
-import com.knowledgemesh.document.entity.DocumentChunk;
 import com.knowledgemesh.retrieval.model.SearchResult;
 
 import java.util.List;

@@ -1,8 +1,7 @@
 package com.knowledgemesh.retrieval.service;
 
-import com.knowledgemesh.document.entity.DocumentChunk;
 import com.knowledgemesh.document.repository.DocumentChunkRepository;
-import com.knowledgemesh.document.repository.VectorSearchRepository;
+import com.knowledgemesh.retrieval.repository.VectorSearchRepository;
 import com.knowledgemesh.embedding.service.EmbeddingService;
 import com.knowledgemesh.retrieval.model.SearchResult;
 import lombok.RequiredArgsConstructor;

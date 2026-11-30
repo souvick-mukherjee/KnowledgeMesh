@@ -9,6 +9,7 @@ import com.knowledgemesh.retrieval.service.SemanticSearchService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -33,35 +34,49 @@ public class RagService {
         // 4. Ask the LLM
         String answer = llmService.generate(prompt);
 
-        List<RagSource> sources = results.stream()
-                .map(result -> new RagSource(
-                        result.documentId(),
-                        result.documentName(),
-                        result.chunkIndex(),
-                        result.pageNumber(),
-                        result.similarity()
-                ))
-                .toList();
+        List<RagSource> sources = new ArrayList<>();
+
+        for (int i = 0; i < results.size(); i++) {
+
+            SearchResult result = results.get(i);
+
+            sources.add(
+                    new RagSource(
+                            i + 1,
+                            result.documentId(),
+                            result.documentName(),
+                            result.pageNumber(),
+                            result.chunkIndex(),
+                            result.score()
+                    )
+            );
+        }
         return new RagResponse(answer, sources);
     }
 
     private String buildPrompt(String question, String context) {
         return """
                 You are an enterprise knowledge assistant.
-
-                Answer the user's question using ONLY the
-                information provided in the context below.
-
-                If the answer cannot be found in the context,
-                say that you do not have enough information.
-
-                Do not invent information.
-
-                Context:
-                %s
-
-                User Question:
-                %s
+                
+                      Answer the user's question using ONLY the information
+                      provided in the retrieved context.
+            
+                      CITATION RULES:
+                      1. Every factual claim must have a citation.
+                      2. Cite the source using the exact format [Source N].
+                      3. Only cite sources that actually support the claim.
+                      4. You may cite multiple sources, for example [Source 1][Source 3].
+                      5. Do not invent source numbers.
+                      6. Do not cite information that is not present in the context.
+                      7. If the answer cannot be found in the context, say:
+                         "I do not have enough information to answer that."
+                      8. Do not use your general knowledge to fill gaps.
+            
+                      Retrieved Context:
+                      %s
+            
+                      User Question:
+                      %s
 
                 Answer:
                 """.formatted(context, question);

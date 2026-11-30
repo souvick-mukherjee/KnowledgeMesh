@@ -1,13 +1,10 @@
-package com.knowledgemesh.document.repository.impl;
+package com.knowledgemesh.retrieval.repository.impl;
 
-import com.knowledgemesh.document.entity.DocumentChunk;
-import com.knowledgemesh.document.repository.VectorSearchRepository;
+import com.knowledgemesh.retrieval.repository.VectorSearchRepository;
 import com.knowledgemesh.retrieval.model.SearchResult;
-import com.pgvector.PGvector;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import org.hibernate.Session;
-import org.hibernate.query.NativeQuery;
 import org.hibernate.query.Query;
 import org.springframework.stereotype.Repository;
 

@@ -7,6 +7,6 @@ public record SearchResult(
         String content,
         Integer chunkIndex,
         Integer pageNumber,
-        double similarity
+        Double score
 ) {
 }

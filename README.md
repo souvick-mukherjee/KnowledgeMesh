@@ -1,475 +1,226 @@
 # KnowledgeMesh
 
-> Enterprise Knowledge Retrieval & RAG Platform
+> A document-based knowledge assistant built with Java, Spring Boot, PostgreSQL, pgvector and Ollama.
 
-KnowledgeMesh is a Java/Spring Boot-based enterprise knowledge retrieval platform that ingests documents, generates vector embeddings, stores them in PostgreSQL with pgvector, and uses semantic retrieval with a local LLM to produce grounded answers.
+KnowledgeMesh is a Retrieval-Augmented Generation (RAG) application that lets users upload PDF documents and ask questions about their contents. It extracts and chunks document text, creates embeddings, retrieves relevant passages, and uses a locally hosted language model to generate answers grounded in those passages.
 
-The project is being built incrementally to explore how reliable, production-oriented Retrieval-Augmented Generation (RAG) systems are designed.
+The goal of this project is to build a practical, end-to-end RAG application while keeping the architecture understandable and manageable.
 
-## Current Status
+## Features
 
-### Implemented
-
-- PDF document upload
-- PDF text extraction with Apache PDFBox
+- PDF upload and validation
+- Text extraction with Apache PDFBox
 - Overlapping text chunking
-- PostgreSQL persistence
-- Flyway database migrations
-- PostgreSQL `pgvector`
-- Local embeddings with Ollama + `nomic-embed-text`
-- 768-dimensional vector storage
-- Cosine-similarity semantic search
-- Compact search-result DTOs
-- Local LLM integration with Ollama + Qwen
-- Basic RAG pipeline
-- Context construction from retrieved chunks
-- Grounded question answering
-- Basic source metadata in responses
+- Document and chunk persistence with PostgreSQL
+- Database migrations with Flyway
+- Embedding generation using Ollama and `nomic-embed-text`
+- Vector storage and similarity search using pgvector
+- Keyword retrieval using PostgreSQL full-text search
+- Hybrid retrieval combining vector and keyword search
+- Context construction and answer generation with Ollama
+- Source metadata returned with answers
 
-### In Progress
+## How it works
 
-- Document deduplication
-- Better source/document metadata
-- Page-level citations
-- Retrieval-quality improvements
+### 1. Document ingestion
 
-### Planned
-
-- Hybrid lexical + vector retrieval
-- Result fusion
-- Reranking
-- Metadata filtering
-- Query rewriting
-- Confidence estimation
-- Retrieval/answer evaluation
-- Knowledge graph integration
-- GitHub, Jira, Confluence and Slack connectors
-- Agent/tool-based workflows
-- Production observability
-
-## Architecture
-
-```text
-PDF Upload
-    |
-    v
-PDF Text Extraction
-(Apache PDFBox)
-    |
-    v
-Text Chunking
-    |
-    +--------------------+
-    |                    |
-    v                    v
-PostgreSQL          Ollama Embeddings
-Document/Chunks     nomic-embed-text
-                         |
-                         v
-                     pgvector
-                         |
-                         |
-User Question            |
-    |                    |
-    v                    |
-Query Embedding          |
-    |                    |
-    +---------> Semantic Search
-                    |
-                    v
-              Top-K Chunks
-                    |
-                    v
-             Context Builder
-                    |
-                    v
-              Ollama / Qwen
-                    |
-                    v
-          Grounded Answer + Sources
-```
-
-## Technology Stack
-
-| Layer | Technology |
-|---|---|
-| Language | Java 21 |
-| Backend | Spring Boot |
-| Persistence | Spring Data JPA / Hibernate |
-| Database | PostgreSQL |
-| Vector Search | PostgreSQL + pgvector |
-| Migrations | Flyway |
-| PDF Processing | Apache PDFBox |
-| Embeddings | Ollama + `nomic-embed-text` |
-| LLM | Ollama + Qwen |
-| AI Integration | LangChain4j |
-| Containers | Docker / Docker Compose |
-
-## Project Structure
-
-```text
-enterprise-knowledge-agent/
-├── README.md
-├── docker-compose.yml
-├── docs/
-├── backend/
-│   ├── pom.xml
-│   └── src/main/
-│       ├── java/com/knowledgemesh/
-│       │   ├── document/
-│       │   ├── ingestion/
-│       │   ├── embedding/
-│       │   ├── retrieval/
-│       │   ├── llm/
-│       │   ├── chat/
-│       │   ├── config/
-│       │   └── common/
-│       └── resources/
-│           ├── application.yml
-│           └── db/migration/
-└── frontend/
-```
-
-## How the Current RAG Pipeline Works
-
-### 1. Ingestion
-
-A PDF is uploaded through:
+A PDF is uploaded through the backend:
 
 ```http
 POST /api/documents/upload
 Content-Type: multipart/form-data
 ```
 
-The backend:
+The ingestion pipeline validates the file, extracts its text, splits the text into overlapping chunks, generates an embedding for each chunk, and stores the document data and embeddings in PostgreSQL.
 
-1. Validates the PDF.
-2. Extracts text using PDFBox.
-3. Splits the text into overlapping chunks.
-4. Generates an embedding for every chunk.
-5. Stores the document, chunks and embeddings in PostgreSQL.
+### 2. Retrieval
 
-### 2. Embeddings
+When a user asks a question, KnowledgeMesh retrieves relevant document chunks using:
 
-The current embedding model is:
+- **Vector search:** embeds the question and compares it with stored chunk embeddings using cosine similarity.
+- **Keyword search:** uses PostgreSQL full-text search to find chunks containing matching terms.
+- **Hybrid search:** combines the retrieval strategies to broaden the set of relevant results.
 
-```text
-nomic-embed-text
-```
+### 3. Answer generation
 
-Embeddings are 768-dimensional and stored as:
+The retrieved chunks are assembled into context and passed to the local language model. The model is instructed to answer using the supplied context and to say when the available information is insufficient.
 
-```sql
-embedding vector(768)
-```
+The response includes source metadata so users can see which document chunks informed the answer.
 
-### 3. Semantic Retrieval
-
-A user question is converted into an embedding and compared against stored chunk embeddings using cosine distance.
+## Architecture
 
 ```text
-Question
-   |
-   v
-Query Embedding
-   |
-   v
-Vector Similarity Search
-   |
-   v
-Top-K Relevant Chunks
+                  DOCUMENT INGESTION
+
+ PDF Upload
+     |
+     v
+ PDF Text Extraction (PDFBox)
+     |
+     v
+ Text Chunking
+     |
+     +--------------------------+
+     |                          |
+     v                          v
+ PostgreSQL                 Ollama
+ Documents & Chunks          Embeddings
+                                |
+                                v
+                           pgvector
+
+
+                    QUESTION ANSWERING
+
+ User Question
+     |
+     +------------------------------+
+     |                              |
+     v                              v
+ Vector Retrieval              Keyword Retrieval
+     |                              |
+     +--------------+---------------+
+                    |
+                    v
+              Hybrid Results
+                    |
+                    v
+              Context Builder
+                    |
+                    v
+                Ollama LLM
+                    |
+                    v
+           Answer + Source Metadata
 ```
 
-The search API returns metadata and content rather than exposing the raw embedding vector.
+## Technology stack
 
-### 4. Generation
+| Area | Technology |
+|---|---|
+| Language | Java 21 |
+| Backend | Spring Boot |
+| Persistence | Spring Data JPA / Hibernate |
+| Database | PostgreSQL |
+| Vector search | pgvector |
+| Keyword search | PostgreSQL Full-Text Search |
+| Database migrations | Flyway |
+| PDF processing | Apache PDFBox |
+| Embeddings | Ollama — `nomic-embed-text` |
+| Language model | Ollama — Qwen |
+| AI integration | LangChain4j |
+| Local infrastructure | Docker / Docker Compose |
 
-Retrieved chunks are assembled into context and passed to the local LLM with instructions to:
+## API endpoints
 
-- use only the supplied context
-- avoid inventing information
-- state when the context does not contain enough information
+| Purpose | Method | Endpoint |
+|---|---|---|
+| Upload a PDF | `POST` | `/api/documents/upload` |
+| Search document chunks | `GET` | `/api/search?query=<question>&limit=5` |
+| Ask a question | `GET` | `/api/chat?question=<question>` |
 
-Example:
-
-```http
-GET /api/chat?question=What technologies has Souvick used for backend development?
-```
-
-Example response:
-
-```json
-{
-  "answer": "...",
-  "sources": [
-    {
-      "documentId": 4,
-      "chunkIndex": 0,
-      "similarity": 0.70
-    }
-  ]
-}
-```
-
-## API Endpoints
-
-### Upload
-
-```http
-POST /api/documents/upload
-```
-
-Example:
+Example PDF upload:
 
 ```bash
-curl -X POST http://localhost:8080/api/documents/upload   -F "file=@resume.pdf"
+curl -X POST http://localhost:8080/api/documents/upload \
+  -F "file=@resume.pdf"
 ```
 
-### Semantic Search
-
-```http
-GET /api/search?query=<question>&limit=5
-```
-
-Example:
+Example question:
 
 ```text
-GET /api/search?query=backend technologies&limit=5
+GET http://localhost:8080/api/chat?question=What technologies has Souvick used for backend development?
 ```
 
-### RAG Chat
-
-```http
-GET /api/chat?question=<question>
-```
-
-Example:
-
-```text
-GET /api/chat?question=What technologies has Souvick used for backend development?
-```
-
-## Local Development
+## Local development
 
 ### Prerequisites
 
 - Java 21
-- Maven
-- Docker / Docker Compose
+- Maven (or the included Maven wrapper)
+- Docker and Docker Compose
 - Ollama
 
-### Start PostgreSQL
+### 1. Start PostgreSQL
+
+From the project root, run:
 
 ```bash
 docker compose up -d
 ```
 
-Current database configuration:
+The database connection settings are defined in the project's application configuration. Make sure they match the PostgreSQL service exposed by Docker Compose.
 
-```text
-Host: localhost
-Port: 5433
-Database: knowledge_agent
-Username: postgres
-Password: postgres
-```
-
-### Pull Ollama Models
+### 2. Download the Ollama models
 
 ```bash
 ollama pull nomic-embed-text
 ollama pull qwen3:8b
 ```
 
-If the Qwen 8B model is too slow on local hardware, a smaller Qwen model can be used during development.
-
-Verify:
-
-```bash
-ollama list
-```
-
-Ollama normally runs at:
+Ollama should be running locally. Its default address is:
 
 ```text
 http://localhost:11434
 ```
 
-### Run the Backend
+Check that the models are available:
 
-Linux/macOS:
+```bash
+ollama list
+```
+
+If `qwen3:8b` is too resource-intensive for your machine, configure a smaller compatible Qwen model and use the same model name in the application configuration.
+
+### 3. Run the backend
+
+From the project root:
+
+**Windows**
+
+```bat
+cd backend
+mvnw.cmd spring-boot:run
+```
+
+**Linux / macOS**
 
 ```bash
 cd backend
 ./mvnw spring-boot:run
 ```
 
-Windows:
-
-```bash
-cd backend
-mvnw.cmd spring-boot:run
-```
-
-The backend normally runs at:
+The backend is available at:
 
 ```text
 http://localhost:8080
 ```
 
-Flyway migrations run automatically on startup.
+Flyway migrations are configured to run when the application starts.
 
-## Database Model
+## Retrieval evaluation
 
-### Document
+The project includes an evaluation dataset and tests for comparing vector, keyword and hybrid retrieval.
 
-```text
-Document
-├── id
-├── fileName
-├── fileSize
-├── contentType
-├── status
-└── uploadedAt
-```
+Retrieval quality is assessed using:
 
-### DocumentChunk
+- **Recall@K:** whether relevant chunks appear among the top K retrieved results.
+- **MRR@K (Mean Reciprocal Rank):** how highly the first relevant result appears, averaged across queries.
+- **Latency:** the time taken by each retrieval strategy.
 
-```text
-DocumentChunk
-├── id
-├── document_id
-├── content
-├── chunkIndex
-└── embedding vector(768)
-```
+The evaluation is used to compare retrieval approaches and guide practical improvements. Results can vary with the documents, evaluation queries and configuration, so the tests should be rerun when retrieval logic changes.
 
-Relationship:
+## Project status
 
-```text
-Document 1 ─────── * DocumentChunk
-```
+The core backend RAG workflow is implemented, including PDF ingestion, embeddings, vector and keyword retrieval, hybrid retrieval, and grounded answer generation.
 
-## Roadmap
+The remaining milestone is the frontend: a straightforward interface for document management and asking questions, with answers and their source references displayed clearly.
 
-### Phase 1 — Foundation
-
-- [x] Spring Boot backend
-- [x] PostgreSQL
-- [x] Flyway
-- [x] PDF ingestion
-- [x] PDF text extraction
-- [x] Text chunking
-- [x] Embedding generation
-- [x] pgvector storage
-- [x] Semantic search
-- [x] Ollama LLM integration
-- [x] Basic RAG
-
-### Phase 2 — Retrieval Quality
-
-- [ ] Content-based document deduplication
-- [ ] Better chunking
-- [ ] Source/document metadata
-- [ ] Page-level metadata
-- [ ] Hybrid lexical + vector retrieval
-- [ ] Result fusion
-- [ ] Reranking
-- [ ] Retrieval evaluation dataset
-
-### Phase 3 — Grounding & Reliability
-
-- [ ] Stronger citations
-- [ ] Page-level citations
-- [ ] Confidence estimation
-- [ ] Answer evaluation
-- [ ] Retrieval evaluation
-- [ ] Hallucination testing
-- [ ] Observability
-
-### Phase 4 — Enterprise Knowledge
-
-- [ ] Metadata filtering
-- [ ] Multiple document types
-- [ ] GitHub integration
-- [ ] Jira integration
-- [ ] Confluence integration
-- [ ] Slack integration
-- [ ] Incremental synchronization
-- [ ] Document versioning
-
-### Phase 5 — Knowledge Graph
-
-- [ ] Entity extraction
-- [ ] Relationship extraction
-- [ ] Knowledge graph storage
-- [ ] Graph-based retrieval
-- [ ] Graph + vector retrieval
-
-### Phase 6 — Agentic Workflows
-
-- [ ] Tool calling
-- [ ] Retrieval tools
-- [ ] GitHub/Jira tools
-- [ ] Knowledge graph tools
-- [ ] Multi-step workflows
-- [ ] Agent execution tracing
-
-## Design Principles
-
-### Ground answers in evidence
-
-The LLM is not treated as the source of truth. Retrieved documents provide the evidence used for generation.
-
-### Keep retrieval and generation separate
-
-```text
-Embedding
-    ↓
-Retrieval
-    ↓
-Context Construction
-    ↓
-Generation
-```
-
-This keeps each stage independently testable.
-
-### Prefer measurable improvements
-
-Retrieval and generation changes should eventually be evaluated using a repeatable question set rather than only subjective inspection.
-
-### Build locally first
-
-Ollama provides local embeddings and generation, making experimentation inexpensive and keeping the initial AI pipeline inspectable.
-
-### Evolve toward production architecture
-
-The current implementation intentionally favors clarity. Deduplication, hybrid retrieval, reranking, evaluation, observability and enterprise integrations will be added incrementally.
-
-## Learning Goals
-
-This project is also a practical learning exercise covering:
-
-- Embeddings
-- Vector databases
-- Similarity search
-- Retrieval-Augmented Generation
-- Prompt grounding
-- Chunking strategies
-- Hybrid retrieval
-- Reranking
-- Retrieval evaluation
-- Knowledge graphs
-- Agentic AI
-- Tool calling
-- Enterprise data integration
-
-The goal is to understand the engineering decisions behind a reliable enterprise knowledge system, not simply to build a chatbot.
+The project is intentionally being kept focused. Advanced features such as reranking, knowledge graphs, external enterprise connectors and agentic workflows are outside the current scope.
 
 ## Repository
 
-https://github.com/souvick-mukherjee/KnowledgeMesh
+[GitHub — KnowledgeMesh](https://github.com/souvick-mukherjee/KnowledgeMesh)
 
 ## License
 

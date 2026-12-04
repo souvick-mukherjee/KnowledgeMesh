@@ -1,0 +1,224 @@
+
+[
+  {
+    "id": "Q001",
+    "query": "What is Souvick's current designation?",
+    "relevantChunkKeys": [
+      "SouvickMukherjee_Resume.pdf|1|0"
+    ]
+  },
+  {
+    "id": "Q002",
+    "query": "What company does Souvick currently work for?",
+    "relevantChunkKeys": [
+      "SouvickMukherjee_Resume.pdf|1|0"
+    ]
+  },
+  {
+    "id": "Q003",
+    "query": "Which technologies does Souvick use for backend development?",
+    "relevantChunkKeys": [
+      "SouvickMukherjee_Resume.pdf|2|5"
+    ]
+  },
+  {
+    "id": "Q004",
+    "query": "What work has Souvick done involving Apache Kafka?",
+    "relevantChunkKeys": [
+      "SouvickMukherjee_Resume.pdf|1|2"
+    ]
+  },
+  {
+    "id": "Q005",
+    "query": "What is KnowledgeMesh, and what technologies does it use?",
+    "relevantChunkKeys": [
+      "SouvickMukherjee_Resume.pdf|1|3"
+    ]
+  },
+  {
+    "id": "Q006",
+    "query": "Which databases has Souvick worked with?",
+    "relevantChunkKeys": [
+      "SouvickMukherjee_Resume.pdf|2|5"
+    ]
+  },
+  {
+    "id": "Q007",
+    "query": "What experience does Souvick have with payment systems?",
+    "relevantChunkKeys": [
+      "SouvickMukherjee_Resume.pdf|1|1",
+      "SouvickMukherjee_Resume.pdf|1|2"
+    ]
+  },
+  {
+    "id": "Q008",
+    "query": "What technologies has Souvick used for AI-based semantic search?",
+    "relevantChunkKeys": [
+      "SouvickMukherjee_Resume.pdf|1|3",
+      "SouvickMukherjee_Resume.pdf|1|4"
+    ]
+  },
+  {
+    "id": "Q009",
+    "query": "Which frontend frameworks and technologies does Souvick know?",
+    "relevantChunkKeys": [
+      "SouvickMukherjee_Resume.pdf|2|5"
+    ]
+  },
+  {
+    "id": "Q010",
+    "query": "What responsibilities did Souvick handle at RS Software?",
+    "relevantChunkKeys": [
+      "SouvickMukherjee_Resume.pdf|1|0",
+      "SouvickMukherjee_Resume.pdf|1|1"
+    ]
+  },
+  {
+    "id": "Q011",
+    "query": "Spring Boot PostgreSQL Apache Kafka",
+    "relevantChunkKeys": [
+      "SouvickMukherjee_Resume.pdf|2|5"
+    ]
+  },
+  {
+    "id": "Q012",
+    "query": "Payments Now Payabbhi React",
+    "relevantChunkKeys": [
+      "SouvickMukherjee_Resume.pdf|1|1"
+    ]
+  },
+  {
+    "id": "Q013",
+    "query": "Ollama embeddings semantic retrieval",
+    "relevantChunkKeys": [
+      "SouvickMukherjee_Resume.pdf|1|3"
+    ]
+  },
+  {
+    "id": "Q014",
+    "query": "Java Python JavaScript TypeScript",
+    "relevantChunkKeys": [
+      "SouvickMukherjee_Resume.pdf|2|5"
+    ]
+  },
+  {
+    "id": "Q015",
+    "query": "Kafka idempotent consumers reconciliation",
+    "relevantChunkKeys": [
+      "SouvickMukherjee_Resume.pdf|1|2"
+    ]
+  },
+  {
+    "id": "Q016",
+    "query": "What responsibilities did Souvick have at RS Software?",
+    "relevantChunkKeys": [
+      "SouvickMukherjee_Resume.pdf|1|0",
+      "SouvickMukherjee_Resume.pdf|1|1"
+    ]
+  },
+  {
+    "id": "Q017",
+    "query": "How did Souvick contribute to the Payments Now product?",
+    "relevantChunkKeys": [
+      "SouvickMukherjee_Resume.pdf|1|0",
+      "SouvickMukherjee_Resume.pdf|1|1"
+    ]
+  },
+  {
+    "id": "Q018",
+    "query": "Which frontend technology was used to build UI components for Payabbhi?",
+    "relevantChunkKeys": [
+      "SouvickMukherjee_Resume.pdf|1|1"
+    ]
+  },
+  {
+    "id": "Q019",
+    "query": "What architectural approach did Souvick use for asynchronous payment processing in ReconFlow?",
+    "relevantChunkKeys": [
+      "SouvickMukherjee_Resume.pdf|1|1",
+      "SouvickMukherjee_Resume.pdf|1|2"
+    ]
+  },
+  {
+    "id": "Q020",
+    "query": "Why was the Transactional Outbox Pattern implemented in ReconFlow?",
+    "relevantChunkKeys": [
+      "SouvickMukherjee_Resume.pdf|1|1",
+      "SouvickMukherjee_Resume.pdf|1|2"
+    ]
+  },
+  {
+    "id": "Q021",
+    "query": "How did ReconFlow prevent duplicate ledger and reconciliation records?",
+    "relevantChunkKeys": [
+      "SouvickMukherjee_Resume.pdf|1|2"
+    ]
+  },
+  {
+    "id": "Q022",
+    "query": "What approach was used to handle real-world financial reconciliation scenarios?",
+    "relevantChunkKeys": [
+      "SouvickMukherjee_Resume.pdf|1|2"
+    ]
+  },
+  {
+    "id": "Q023",
+    "query": "What problem is KnowledgeMesh designed to solve?",
+    "relevantChunkKeys": [
+      "SouvickMukherjee_Resume.pdf|1|2",
+      "SouvickMukherjee_Resume.pdf|1|3"
+    ]
+  },
+  {
+    "id": "Q024",
+    "query": "How does KnowledgeMesh process uploaded PDF documents?",
+    "relevantChunkKeys": [
+      "SouvickMukherjee_Resume.pdf|1|2",
+      "SouvickMukherjee_Resume.pdf|1|3"
+    ]
+  },
+  {
+    "id": "Q025",
+    "query": "Which technologies are responsible for semantic search in KnowledgeMesh?",
+    "relevantChunkKeys": [
+      "SouvickMukherjee_Resume.pdf|1|3"
+    ]
+  },
+  {
+    "id": "Q026",
+    "query": "What role does Ollama play in the KnowledgeMesh architecture?",
+    "relevantChunkKeys": [
+      "SouvickMukherjee_Resume.pdf|1|3"
+    ]
+  },
+  {
+    "id": "Q027",
+    "query": "What capabilities does ConversiDoc offer to users working with PDF documents?",
+    "relevantChunkKeys": [
+      "SouvickMukherjee_Resume.pdf|1|3",
+      "SouvickMukherjee_Resume.pdf|1|4"
+    ]
+  },
+  {
+    "id": "Q028",
+    "query": "Which technologies were used to implement semantic search and question answering in ConversiDoc?",
+    "relevantChunkKeys": [
+      "SouvickMukherjee_Resume.pdf|1|3",
+      "SouvickMukherjee_Resume.pdf|1|4"
+    ]
+  },
+  {
+    "id": "Q029",
+    "query": "How were uploaded documents and persistent chat sessions managed in ConversiDoc?",
+    "relevantChunkKeys": [
+      "SouvickMukherjee_Resume.pdf|1|4"
+    ]
+  },
+  {
+    "id": "Q030",
+    "query": "Where did Souvick complete his Bachelor of Technology degree, and what was his CGPA?",
+    "relevantChunkKeys": [
+      "SouvickMukherjee_Resume.pdf|2|5"
+    ]
+  }
+]

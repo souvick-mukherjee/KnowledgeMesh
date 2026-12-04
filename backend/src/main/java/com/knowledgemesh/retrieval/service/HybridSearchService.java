@@ -4,6 +4,7 @@ import com.knowledgemesh.retrieval.model.SearchResult;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -27,8 +28,13 @@ public class HybridSearchService {
         List<SearchResult> keywordResults =
                 keywordSearchService.search(query, candidateLimit);
 
+        Map<Long, Integer> vectorRanks = new HashMap<>();
         Map<Long, Double> scores = new HashMap<>();
         Map<Long, SearchResult> results = new HashMap<>();
+
+        for (int i = 0; i < semanticResults.size(); i++) {
+            vectorRanks.put(semanticResults.get(i).chunkId(), i + 1);
+        }
 
         addResults(
                 semanticResults,
@@ -44,11 +50,13 @@ public class HybridSearchService {
 
         return results.keySet()
                 .stream()
-                .sorted((a, b) ->
-                        Double.compare(
-                                scores.get(b),
-                                scores.get(a)
-                        )
+                .sorted(
+                    Comparator
+                    .<Long, Double>comparing(scores::get)
+                    .reversed()
+                    .thenComparingInt(id ->
+                            vectorRanks.getOrDefault(id, Integer.MAX_VALUE)
+                    )
                 )
                 .limit(limit)
                 .map(results::get)

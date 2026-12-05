@@ -16,6 +16,11 @@ spring:
     enabled: true
 #    baseline-on-migrate: true
 #    baseline-version: 5
+
+  servlet:
+    multipart:
+      max-file-size: 25MB
+      max-request-size: 25MB
 ai:
   ollama:
     base-url: http://localhost:11434
@@ -28,3 +33,6 @@ ai:
 
 server:
   port: 8080
+  tomcat:
+    max-http-form-post-size: 25MB
+    max-swallow-size: 25MB

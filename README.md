@@ -1,176 +1,215 @@
 # KnowledgeMesh
 
-> A document-based knowledge assistant built with Java, Spring Boot, PostgreSQL, pgvector and Ollama.
+> A document-based knowledge assistant built with Java, Spring Boot,
+> React, PostgreSQL, pgvector and Ollama.
 
-KnowledgeMesh is a Retrieval-Augmented Generation (RAG) application that lets users upload PDF documents and ask questions about their contents. It extracts and chunks document text, creates embeddings, retrieves relevant passages, and uses a locally hosted language model to generate answers grounded in those passages.
+KnowledgeMesh is an end-to-end Retrieval-Augmented Generation (RAG)
+application that lets users upload PDF documents and ask
+natural-language questions about their contents. It extracts and chunks
+document text, generates embeddings, retrieves relevant passages through
+hybrid search, and uses a locally hosted language model to generate
+answers grounded in the retrieved content.
 
-The goal of this project is to build a practical, end-to-end RAG application while keeping the architecture understandable and manageable.
+The application includes a React and TypeScript interface for document
+uploads, document browsing, conversational question answering, and
+source references.
 
 ## Features
 
-- PDF upload and validation
-- Text extraction with Apache PDFBox
-- Overlapping text chunking
-- Document and chunk persistence with PostgreSQL
-- Database migrations with Flyway
-- Embedding generation using Ollama and `nomic-embed-text`
-- Vector storage and similarity search using pgvector
-- Keyword retrieval using PostgreSQL full-text search
-- Hybrid retrieval combining vector and keyword search
-- Context construction and answer generation with Ollama
-- Source metadata returned with answers
+### Document ingestion
+
+-   PDF upload with file validation and a 25 MB upload limit
+-   Text extraction using Apache PDFBox
+-   Overlapping text chunking
+-   Embedding generation using Ollama and `nomic-embed-text`
+-   Document, chunk, and vector persistence in PostgreSQL with pgvector
+-   Database schema management with Flyway
+-   Duplicate-content detection during upload
+
+### Retrieval and answer generation
+
+-   Vector similarity search using pgvector
+-   Keyword retrieval using PostgreSQL full-text search
+-   Hybrid retrieval combining vector and keyword results
+-   Context construction from retrieved document chunks
+-   Answer generation using a locally hosted Qwen model through Ollama
+-   Source metadata returned with answers, including document, page, and
+    chunk references
+
+### Frontend
+
+-   Responsive React and TypeScript document workspace
+-   Document library populated from the backend
+-   PDF upload dialog with drag-and-drop, validation, and upload
+    progress
+-   Conversational interface with Markdown-formatted answers
+-   Source references displayed beneath generated answers
+-   Loading and error states for backend operations
 
 ## How it works
 
 ### 1. Document ingestion
 
-A PDF is uploaded through the backend:
+A user uploads a PDF through the frontend or the upload API:
 
-```http
+``` http
 POST /api/documents/upload
 Content-Type: multipart/form-data
 ```
 
-The ingestion pipeline validates the file, extracts its text, splits the text into overlapping chunks, generates an embedding for each chunk, and stores the document data and embeddings in PostgreSQL.
+The backend validates the file, extracts text with PDFBox, divides the
+text into overlapping chunks, generates an embedding for each chunk, and
+stores the document data and embeddings in PostgreSQL.
 
 ### 2. Retrieval
 
-When a user asks a question, KnowledgeMesh retrieves relevant document chunks using:
+When a user asks a question, KnowledgeMesh retrieves relevant chunks
+using:
 
-- **Vector search:** embeds the question and compares it with stored chunk embeddings using cosine similarity.
-- **Keyword search:** uses PostgreSQL full-text search to find chunks containing matching terms.
-- **Hybrid search:** combines the retrieval strategies to broaden the set of relevant results.
+-   **Vector search:** embeds the question and compares it with stored
+    chunk embeddings using cosine similarity.
+-   **Keyword search:** uses PostgreSQL full-text search to identify
+    chunks matching query terms.
+-   **Hybrid search:** combines the retrieval approaches to improve the
+    set of relevant results.
 
 ### 3. Answer generation
 
-The retrieved chunks are assembled into context and passed to the local language model. The model is instructed to answer using the supplied context and to say when the available information is insufficient.
+The retrieved chunks are assembled into context and passed to the
+locally hosted language model through Ollama. The model generates an
+answer grounded in the supplied context.
 
-The response includes source metadata so users can see which document chunks informed the answer.
+The API response includes source metadata so users can identify the
+documents and pages that informed the answer.
 
 ## Architecture
 
-```text
-                  DOCUMENT INGESTION
+``` text
+                         KNOWLEDGEMESH
 
- PDF Upload
-     |
-     v
- PDF Text Extraction (PDFBox)
-     |
-     v
- Text Chunking
-     |
-     +--------------------------+
-     |                          |
-     v                          v
- PostgreSQL                 Ollama
- Documents & Chunks          Embeddings
-                                |
-                                v
-                           pgvector
-
-
-                    QUESTION ANSWERING
-
- User Question
-     |
-     +------------------------------+
-     |                              |
-     v                              v
- Vector Retrieval              Keyword Retrieval
-     |                              |
-     +--------------+---------------+
+       React + TypeScript Frontend
+       ----------------------------
+       Document Library | PDF Upload | Chat
                     |
                     v
-              Hybrid Results
+             Spring Boot REST API
                     |
-                    v
-              Context Builder
-                    |
-                    v
-                Ollama LLM
-                    |
-                    v
-           Answer + Source Metadata
+          +---------+----------+
+          |                    |
+          v                    v
+    Document Ingestion    Question Answering
+          |                    |
+          v                    v
+      PDFBox              Query Embedding
+          |                    |
+          v                    v
+    Text Chunking       Hybrid Retrieval
+          |              /           \
+          v        Vector Search   Keyword Search
+    Ollama Embeddings      \           /
+          |                 \         /
+          v                   Context
+    PostgreSQL +                 |
+      pgvector                   v
+                              Ollama LLM
+                                  |
+                                  v
+                         Answer + Sources
 ```
 
 ## Technology stack
 
-| Area | Technology |
-|---|---|
-| Language | Java 21 |
-| Backend | Spring Boot |
-| Persistence | Spring Data JPA / Hibernate |
-| Database | PostgreSQL |
-| Vector search | pgvector |
-| Keyword search | PostgreSQL Full-Text Search |
-| Database migrations | Flyway |
-| PDF processing | Apache PDFBox |
-| Embeddings | Ollama — `nomic-embed-text` |
-| Language model | Ollama — Qwen |
-| AI integration | LangChain4j |
-| Local infrastructure | Docker / Docker Compose |
+  Area                   Technology
+  ---------------------- -------------------------------
+  Language               Java 21, TypeScript
+  Backend                Spring Boot
+  Frontend               React, Vite, Tailwind CSS
+  API communication      Axios, REST APIs
+  Database               PostgreSQL
+  Vector search          pgvector
+  Keyword search         PostgreSQL Full-Text Search
+  Database migrations    Flyway
+  PDF processing         Apache PDFBox
+  Embeddings             Ollama --- `nomic-embed-text`
+  Language model         Ollama --- Qwen
+  AI integration         LangChain4j
+  Local infrastructure   Docker, Docker Compose
 
 ## API endpoints
 
-| Purpose | Method | Endpoint |
-|---|---|---|
-| Upload a PDF | `POST` | `/api/documents/upload` |
-| Search document chunks | `GET` | `/api/search?query=<question>&limit=5` |
-| Ask a question | `GET` | `/api/chat?question=<question>` |
+  ----------------------------------------------------------------------------------------
+  Purpose                 Method                  Endpoint
+  ----------------------- ----------------------- ----------------------------------------
+  Upload a PDF            `POST`                  `/api/documents/upload`
 
-Example PDF upload:
+  List uploaded documents `GET`                   `/api/documents`
 
-```bash
+  Search document chunks  `GET`                   `/api/search?query=<question>&limit=5`
+
+  Ask a question          `GET`                   `/api/chat?question=<question>`
+  ----------------------------------------------------------------------------------------
+
+The upload endpoint accepts the multipart field `file` and returns the
+document ID and chunk count. The document listing endpoint returns
+document metadata, including filename, size, content type, status, and
+upload time. Chat returns an answer and source metadata.
+
+Example upload:
+
+``` bash
 curl -X POST http://localhost:8080/api/documents/upload \
   -F "file=@resume.pdf"
 ```
 
 Example question:
 
-```text
-GET http://localhost:8080/api/chat?question=What technologies has Souvick used for backend development?
+``` text
+GET http://localhost:8080/api/chat?question=What technologies are mentioned in the document?
 ```
 
 ## Local development
 
 ### Prerequisites
 
-- Java 21
-- Maven (or the included Maven wrapper)
-- Docker and Docker Compose
-- Ollama
+-   Java 21
+-   Maven (or the included Maven wrapper)
+-   Node.js and npm
+-   Docker and Docker Compose
+-   Ollama
 
 ### 1. Start PostgreSQL
 
-From the project root, run:
+From the project root:
 
-```bash
+``` bash
 docker compose up -d
 ```
 
-The database connection settings are defined in the project's application configuration. Make sure they match the PostgreSQL service exposed by Docker Compose.
+The database connection settings are defined in the backend application
+configuration. Ensure they match the PostgreSQL service exposed by
+Docker Compose.
 
 ### 2. Download the Ollama models
 
-```bash
+``` bash
 ollama pull nomic-embed-text
 ollama pull qwen3:8b
 ```
 
-Ollama should be running locally. Its default address is:
+Ollama should be running locally at its default address:
 
-```text
+``` text
 http://localhost:11434
 ```
 
 Check that the models are available:
 
-```bash
+``` bash
 ollama list
 ```
 
-If `qwen3:8b` is too resource-intensive for your machine, configure a smaller compatible Qwen model and use the same model name in the application configuration.
+The Qwen model can be changed to a smaller compatible model in the
+application configuration if local hardware resources are limited.
 
 ### 3. Run the backend
 
@@ -178,50 +217,82 @@ From the project root:
 
 **Windows**
 
-```bat
+``` bat
 cd backend
 mvnw.cmd spring-boot:run
 ```
 
 **Linux / macOS**
 
-```bash
+``` bash
 cd backend
 ./mvnw spring-boot:run
 ```
 
 The backend is available at:
 
-```text
+``` text
 http://localhost:8080
 ```
 
 Flyway migrations are configured to run when the application starts.
 
+### 4. Run the frontend
+
+In a separate terminal:
+
+``` bash
+cd frontend
+npm install
+```
+
+Create a `.env` file in the `frontend` directory:
+
+``` env
+VITE_API_BASE_URL=http://localhost:8080
+```
+
+Start the Vite development server:
+
+``` bash
+npm run dev
+```
+
+Open the local URL printed by Vite (typically `http://localhost:5173`).
+
 ## Retrieval evaluation
 
-The project includes an evaluation dataset and tests for comparing vector, keyword and hybrid retrieval.
+The project includes an evaluation dataset and tests for comparing
+vector, keyword, and hybrid retrieval.
 
 Retrieval quality is assessed using:
 
-- **Recall@K:** whether relevant chunks appear among the top K retrieved results.
-- **MRR@K (Mean Reciprocal Rank):** how highly the first relevant result appears, averaged across queries.
-- **Latency:** the time taken by each retrieval strategy.
+-   **Recall@K:** whether relevant chunks appear among the top K
+    retrieved results.
+-   **MRR@K (Mean Reciprocal Rank):** how highly the first relevant
+    result appears, averaged across queries.
+-   **Latency:** the time taken by each retrieval strategy.
 
-The evaluation is used to compare retrieval approaches and guide practical improvements. Results can vary with the documents, evaluation queries and configuration, so the tests should be rerun when retrieval logic changes.
+Evaluation results depend on the documents, queries, and configuration.
+Rerun the evaluation when retrieval logic or its configuration changes.
 
-## Project status
+## Project status and scope
 
-The core backend RAG workflow is implemented, including PDF ingestion, embeddings, vector and keyword retrieval, hybrid retrieval, and grounded answer generation.
+The core application is implemented: PDF ingestion, embedding
+generation, PostgreSQL persistence, vector and keyword retrieval, hybrid
+retrieval, local LLM answer generation, and the React frontend are
+integrated into an end-to-end workflow.
 
-The remaining milestone is the frontend: a straightforward interface for document management and asking questions, with answers and their source references displayed clearly.
-
-The project is intentionally being kept focused. Advanced features such as reranking, knowledge graphs, external enterprise connectors and agentic workflows are outside the current scope.
+KnowledgeMesh is intentionally focused on document-based question
+answering. Advanced features such as reranking, knowledge graphs,
+external enterprise connectors, and agentic workflows are outside the
+project's scope.
 
 ## Repository
 
-[GitHub — KnowledgeMesh](https://github.com/souvick-mukherjee/KnowledgeMesh)
+[GitHub ---
+KnowledgeMesh](https://github.com/souvick-mukherjee/KnowledgeMesh)
 
 ## License
 
-This project is currently intended as a personal learning and portfolio project.
+This project is intended as a personal learning and portfolio project.

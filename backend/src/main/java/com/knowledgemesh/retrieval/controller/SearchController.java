@@ -1,9 +1,7 @@
 package com.knowledgemesh.retrieval.controller;
 
-import com.knowledgemesh.document.entity.DocumentChunk;
 import com.knowledgemesh.retrieval.model.SearchResult;
 import com.knowledgemesh.retrieval.service.HybridSearchService;
-import com.knowledgemesh.retrieval.service.SemanticSearchService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
